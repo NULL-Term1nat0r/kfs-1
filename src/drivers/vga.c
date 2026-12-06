@@ -8,6 +8,15 @@ static uint8_t vga_color = VGA_COLOR;
 
 static volatile uint16_t* const vga_buffer = (uint16_t*)0xB8000;
 
+void vga_enable_cursor(uint8_t cursor_start, uint8_t cursor_end) {
+    outb(0x3D4, 0x0A);
+    outb(0x3D5, (inb(0x3D5) & 0xC0) | cursor_start); // Clears bit 5 (enables cursor) & sets top scanline
+
+    outb(0x3D4, 0x0B);
+    outb(0x3D5, (inb(0x3D5) & 0xE0) | cursor_end);   // Sets bottom scanline
+}
+
+
 static inline uint16_t vga_entry(char c, uint8_t color) {
     return (uint16_t)c | ((uint16_t)color << 8);
 }
@@ -81,10 +90,49 @@ void change_color(uint8_t new_color){
     }
 }
 
+static void vga_update_hw_cursor(void) {
+    uint16_t cursor_pos = ttys[active_tty].cursor_y * VGA_WIDTH + ttys[active_tty].cursor_x;
+    outb(0x3D4, 0x0F); //address index register (0x3d4)
+    outb(0x3D5, (uint8_t)(cursor_pos & 0xFF)); //data register (0x3d4)
+    outb(0x3D4, 0x0E);
+    outb(0x3D5, (uint8_t)((cursor_pos >> 8) & 0xFF));
+}
+
+void vga_move_cursor(int8_t cursor_x, int8_t cursor_y) {
+    int new_x = (int)ttys[active_tty].cursor_x + cursor_x;
+    int new_y = (int)ttys[active_tty].cursor_y + cursor_y;
+
+    // Handle left/right edge wrapping (or clamping)
+    if (new_x < 0) {
+        if (new_y > 0) {
+            new_x = VGA_WIDTH - 1;
+            new_y--;
+        } else {
+            new_x = 0; // Already at top-left (0, 0)
+        }
+    } else if (new_x >= VGA_WIDTH) {
+        new_x = 0;
+        new_y++;
+    }
+
+    // Clamp top/bottom edges so cursor never leaves 0..24
+    if (new_y < 0) {
+        new_y = 0;
+    } else if (new_y >= VGA_HEIGHT) {
+        new_y = VGA_HEIGHT - 1;
+    }
+
+    ttys[active_tty].cursor_x = (uint8_t)new_x;
+    ttys[active_tty].cursor_y = (uint8_t)new_y;
+
+    vga_update_hw_cursor();
+}
+
 void vga_putc(char c) {
     if (c == '\n') {
         ttys[active_tty].cursor_x = 0;
         ttys[active_tty].cursor_y++; 
+        vga_puts("kernel>");
 
     }
     else if (c == 0x1d){
@@ -97,7 +145,7 @@ void vga_putc(char c) {
     //     change_color();
     // }
     else if (c == '\b') {
-        if (ttys[active_tty].cursor_x> 0) {
+        if (ttys[active_tty].cursor_x > 0) {
             ttys[active_tty].cursor_x--;
             vga_buffer[ttys[active_tty].cursor_y * VGA_WIDTH + ttys[active_tty].cursor_x] = vga_entry(' ', vga_color);
             ttys[active_tty].vga_buffer[ttys[active_tty].cursor_y  * VGA_WIDTH + ttys[active_tty].cursor_x] = vga_entry(' ', vga_color);
@@ -113,7 +161,7 @@ void vga_putc(char c) {
             ttys[active_tty].cursor_y++;
         }
     }
-
+    vga_update_hw_cursor();
     vga_scroll();
 }
 

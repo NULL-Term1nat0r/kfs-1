@@ -19,7 +19,7 @@ void kmain(void)
     reload_segments();
     initialize_tty();
     vga_clear();
-    vga_puts("Kernel initialized. Type something:\n> ");
+    vga_puts("kernel>");
 
     idt_init();
     keyboard_init();
