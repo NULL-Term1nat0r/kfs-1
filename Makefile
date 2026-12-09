@@ -32,7 +32,7 @@ LD      := ld
 LDFLAGS := -m elf_i386 -T $(LINKER)
 
 QEMU      := qemu-system-i386
-QEMUFLAGS := -cdrom $(ISO_IMAGE)
+QEMUFLAGS := -cdrom $(ISO_IMAGE) -d int,cpu_reset -no-reboot
 
 .PHONY: all check iso run clean
 

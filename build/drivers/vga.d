@@ -1,2 +1,11 @@
-build/drivers/vga.o: src/drivers/vga.c src/drivers/vga.h
+build/drivers/vga.o: src/drivers/vga.c src/drivers/vga.h \
+ src/drivers/../kshell/kshell.h src/drivers/../kshell/../drivers/vga.h \
+ src/drivers/../kshell/../kernel_lib/kernel_lib.h \
+ src/drivers/../kshell/../kernel_lib/../drivers/vga.h \
+ src/drivers/../interrupts/io.h
 src/drivers/vga.h:
+src/drivers/../kshell/kshell.h:
+src/drivers/../kshell/../drivers/vga.h:
+src/drivers/../kshell/../kernel_lib/kernel_lib.h:
+src/drivers/../kshell/../kernel_lib/../drivers/vga.h:
+src/drivers/../interrupts/io.h:

@@ -1,7 +1,6 @@
 #include "kernel.h"
 
 uint64_t set_gdt_entry(uint32_t base, uint32_t limit, uint8_t access_bytes, uint8_t flags){
-        uint64_t descriptor;
         
         gdt_entry_t gdt_entry = {
                 .limit_low_bits = limit,
