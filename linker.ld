@@ -5,6 +5,8 @@ SECTIONS
     /* Load kernel at physical 1MB */
     . = 1M;
 
+    kernel_start = .;
+
     .multiboot : ALIGN(4K)
     {
         *(.multiboot)
@@ -30,4 +32,6 @@ SECTIONS
         *(COMMON)
         *(.bss*)
     }
+
+    kernel_end = .;
 }

@@ -1,16 +1,20 @@
+
+
 #include "./cpu/kernel.h"
 #include "kernel_lib/kernel_lib.h"
 #include "./drivers/keyboard.h"
 #include "./drivers/vga.h"
 #include "./interrupts/idt.h"
 #include "./kernel_lib/kernel_lib.h"
-#include "./kmemory/kmemory.h"
+#include "./memory_management/kmemory/kmemory.h"
+#include "./memory_management/physical_memory_manager/physical_memory_manager.h"
 
 
 extern void set_global_descriptor_table(uint16_t limit, uint32_t base);
 extern void reload_segments(void);
 
 uint64_t gdt[5];
+multiboot_info_t *mboot_info;
 
 
 void kmain(void)
@@ -25,9 +29,9 @@ void kmain(void)
     idt_init();
     keyboard_init();
 
-    set_page_table();
-
     printk("42\n");
+    print_kernel_range();
+    parse_mmap(mboot_info);
 
     while(1){
     }

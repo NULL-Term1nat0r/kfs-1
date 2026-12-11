@@ -9,7 +9,7 @@
 
 typedef struct s_list
 {
-	void			*content;
+	void		*content;
 	struct s_list	*next;
 }	t_list;
 
@@ -17,7 +17,8 @@ typedef struct s_format
 {
 	int		zero;
 	int		width;
-	char	type;
+	char		type;
+	int         	length;  // 0 = default, 1 = l, 2 = ll
 }	t_format;
 
 void sleep_busy(unsigned int count);
