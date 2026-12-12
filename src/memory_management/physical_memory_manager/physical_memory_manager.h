@@ -30,6 +30,6 @@ typedef struct multiboot_info
 
 
 void print_kernel_range(void);
-void parse_mmap(multiboot_info_t *mboot_info);
+// void parse_mmap(multiboot_info_t *mboot_info);
 
 #endif

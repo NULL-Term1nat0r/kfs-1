@@ -31,7 +31,9 @@ void kmain(void)
 
     printk("42\n");
     print_kernel_range();
-    parse_mmap(mboot_info);
+    // parse_mmap(mboot_info);
+
+    init_bitmap();
 
     while(1){
     }
