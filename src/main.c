@@ -34,6 +34,9 @@ void kmain(void)
     // parse_mmap(mboot_info);
 
     init_bitmap();
+    print_offset();
+
+    init_page_table_directory();
 
     while(1){
     }
