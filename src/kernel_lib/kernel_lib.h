@@ -31,4 +31,7 @@ int skip_whitespaces(char *str);
 __attribute__((format(printf, 1, 2)))
 int	printk(const char *s, ...);
 
+void print_uint32_binary(uint32_t num);
+void print_uint8_binary(uint8_t num);
+
 #endif

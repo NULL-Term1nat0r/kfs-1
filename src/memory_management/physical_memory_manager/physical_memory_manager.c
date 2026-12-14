@@ -32,7 +32,6 @@ uint32_t pte[1024];
 
 #define PAGE_ALIGN_UP(addr) (((addr) + 0xFFF) & ~0xFFF)
 
-void print_uint32_binary(uint32_t num);
 
 uint32_t calculate_offset(void){
     return BIOS_OFFSET + KERNEL_OFFSET + BITMAP_OFFSET + PDE_START + PTE_START;
@@ -105,34 +104,6 @@ void init_page_table_directory(void){
 
 void print_kernel_range(void){
         printk("kernel_start: %p kernel_end: %p\n", &kernel_start, &kernel_end);
-}
-
-void print_uint8_binary(uint8_t num) {
-    for (int i = 7; i >= 0; i--) {
-        // Shift bit 'i' to the rightmost position and mask it
-        uint8_t bit = (num >> i) & 1;
-        printk("%d", bit);
-
-        // Optional: add a space every 8 bits for readability
-        if (i % 8 == 0 && i != 0) {
-            printk(" ");
-        }
-    }
-    printk("\n");
-}
-
-void print_uint32_binary(uint32_t num) {
-    for (int i = 31; i >= 0; i--) {
-        // Shift bit 'i' to the rightmost position and mask it
-        uint32_t bit = (num >> i) & 1;
-        printk("%d", bit);
-
-        // Optional: add a space every 8 bits for readability
-        if (i % 8 == 0 && i != 0) {
-            printk(" ");
-        }
-    }
-    printk("\n");
 }
 
 void init_bitmap(void){

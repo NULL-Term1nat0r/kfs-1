@@ -13,15 +13,14 @@
 extern void set_global_descriptor_table(uint16_t limit, uint32_t base);
 extern void reload_segments(void);
 
-uint64_t gdt[5];
-multiboot_info_t *mboot_info;
+uint64_t *gdt = (uint64_t*)0x800;
 
 
 void kmain(void)
 {
 
     init_gdt(gdt);
-    set_global_descriptor_table(sizeof(gdt) - 1, (uint32_t)gdt);
+    set_global_descriptor_table(sizeof(uint64_t) * 5 - 1, (uint32_t)gdt);
     reload_segments();
     vga_clear();
     initialize_tty();
