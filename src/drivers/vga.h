@@ -34,5 +34,6 @@ void vga_update_hw_cursor(void);
 tty_t *get_ttys(void);
 uint8_t get_active_tty(void);
 void vga_scroll(void);
+void shell_putc(char c);
 
 #endif

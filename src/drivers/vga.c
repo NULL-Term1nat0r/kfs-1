@@ -149,57 +149,51 @@ void vga_move_cursor(int8_t cursor_x, int8_t cursor_y) {
 }
 
 void vga_putc(char c) {
-
-    
     if (c == '\n') {
-        // if(parse_command()){
-        //     vga_puts("eumel>\n");
-        // }
-            
-        
         ttys[active_tty].cursor_x = 0;
         ttys[active_tty].cursor_y++;
-        if (ttys[active_tty].cursor_y > 24)
-            vga_scroll();
-        if (!parse_command()) {
-            ttys[active_tty].cursor_x = 0;
-            ttys[active_tty].cursor_y++;
-            if (ttys[active_tty].cursor_y > 24)
-                vga_scroll();
-        }
-        // if (ttys[active_tty].cursor_y > 24)
-        //     vga_scroll();
-        vga_puts("eumel>");
-        reset_buffer();
-
-    }
-    else if (c == '\b') {
+    } else if (c == '\b') {
         if (ttys[active_tty].cursor_x > 0) {
             ttys[active_tty].cursor_x--;
-            vga_buffer[ttys[active_tty].cursor_y * VGA_WIDTH + ttys[active_tty].cursor_x] = vga_entry(' ',  ttys[active_tty].color);
-            ttys[active_tty].vga_buffer[ttys[active_tty].cursor_y  * VGA_WIDTH + ttys[active_tty].cursor_x] = vga_entry(' ', vga_color);
+            uint32_t index = ttys[active_tty].cursor_y * VGA_WIDTH + ttys[active_tty].cursor_x;
+            vga_buffer[index] = vga_entry(' ', ttys[active_tty].color);
+            ttys[active_tty].vga_buffer[index] = vga_entry(' ', ttys[active_tty].color);
         }
     } else {
         uint32_t index = ttys[active_tty].cursor_y * VGA_WIDTH + ttys[active_tty].cursor_x;
         vga_buffer[index] = vga_entry(c, ttys[active_tty].color);
-        ttys[active_tty].vga_buffer[index] = vga_entry(c,  ttys[active_tty].color);
+        ttys[active_tty].vga_buffer[index] = vga_entry(c, ttys[active_tty].color);
 
         ttys[active_tty].cursor_x++;
         if (ttys[active_tty].cursor_x >= VGA_WIDTH) {
             ttys[active_tty].cursor_x = 0;
             ttys[active_tty].cursor_y++;
         }
-        save_character(c);
-        
+    }
 
-
-        //updating static shell buffer for command parsing
-        
-
+    if (ttys[active_tty].cursor_y >= VGA_HEIGHT) {
+        vga_scroll();
     }
     vga_update_hw_cursor();
-    if (ttys[active_tty].cursor_y > 24)
-        vga_scroll();
+}
+
+void shell_putc(char c) {
+    if (c == '\n') {
+        vga_putc('\n');
+        parse_command();
+        reset_buffer();
+        if (ttys[active_tty].cursor_x != 0) {
+            vga_putc('\n');
+        }
+        vga_puts("eumel>");
+    } else if (c == '\b') {
+        if (ttys[active_tty].cursor_x > 6) {
+            vga_putc('\b');
+        }
+    } else {
+        vga_putc(c);
+        save_character(c);
+    }
 }
 
 void vga_puts(const char* str) {

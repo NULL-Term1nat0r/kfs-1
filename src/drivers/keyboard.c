@@ -108,7 +108,7 @@ void keyboard_handler(void) {
             char c = shift_pressed ? scancode_to_ascii_shift[scancode]
                                    : scancode_to_ascii[scancode];
             if (c != 0) {
-                vga_putc(c);
+                shell_putc(c);
             }
         }
     }
