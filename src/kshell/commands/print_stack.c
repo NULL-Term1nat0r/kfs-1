@@ -7,7 +7,7 @@ void print_kernel_stack(void){
         uintptr_t *stack_top = get_esp_stack_top();
 
         uint32_t nb_entries = ((uint32_t)stack_top - (uint32_t)esp) / 4;
-        printk("printing kernel stack\n");
+        printk("printing kernel stack💣\n");
         printk("address stack_top: 0x%x\n", stack_top);
         for(int i = 0; i < nb_entries; i++){
                 printk("0x%x:   ", esp + i);

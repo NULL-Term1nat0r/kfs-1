@@ -15,6 +15,8 @@ extern void reload_segments(void);
 
 uint64_t *gdt = (uint64_t*)0x800;
 
+extern uint32_t kernel_start;
+extern uint32_t kernel_end;
 
 void kmain(void)
 {
@@ -28,14 +30,16 @@ void kmain(void)
     idt_init();
     keyboard_init();
 
-    printk("42\n");
     print_kernel_range();
     // parse_mmap(mboot_info);
 
     init_bitmap();
-    print_offset();
+    printk("bit_test: %i\n", is_frame_used((uint8_t *)&kernel_end, 1024 * 1024 * 1024 * 3 / 4096));
+
 
     init_page_table_directory();
+
+    printk("hallllllllllllo\n");
 
     while(1){
     }

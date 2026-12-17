@@ -16,89 +16,86 @@ uint32_t pte[1024];
 #define KB  0x400
 
 #define PAGE_NUMBER     0x400       //1024
+#define PAGE_SIZE       0x1000//4096
 #define BIOS_OFFSET     0x100000    //1024 * 1024
 #define KERNEL_OFFSET   ((uintptr_t)&kernel_end - (uintptr_t)&kernel_start)
-#define BITMAP_OFFSET   0x20000     //1024 * 128
-#define PDE_START      0xff        //1024 * 4
-#define PTE_START      0xff        //1024 * 4
+#define BITMAP_OFFSET   0x20000     //1024 * 1024+ * 1024 * 4 (4GB) / 4096 * 8
+#define PDE_PTE_OFFSET  0x401000   //1024 * 4 + 1024 * 1024 * 4
+#define PDE_START       0xff        //1024 * 4
+#define PTE_START       0xff        //1024 * 4
 #define PTE_END
 #define VGA_ADDRESS     0xb8000     //vga starting_address
 #define VGA_OFFSET      0x700       //2000
 
-#define KERNEL_RAM_SIZE      0x40000000      
-#define USER_RAM_SIZE           0xc0000000
+#define KERNEL_RAM_SIZE 0x40000000      
+#define USER_RAM_SIZE   0xc0000000
 
-#define PHYSICAL_MEMORY_CHUNK   0x400000 //1024 * 1024 * 4
+#define PHYSICAL_MEMORY_CHUNK_4MB   0x400000 //1024 * 1024 * 4
+#define PHYSICAL_MEMORY_CHUNK_4KB   0x1000  
 
-#define PAGE_ALIGN_UP(addr) (((addr) + 0xFFF) & ~0xFFF)
+#define FORBIDDEN_ZONE BIOS_OFFSET + KERNEL_OFFSET + BITMAP_OFFSET + PDE_PTE_OFFSET + BIOS_OFFSET
+#define FORBIDDEN_ZONE_PAGES    FORBIDDEN_ZONE / PAGE_SIZE
+#define KERNEL_SPACE_RAM_START FORBIDDEN_ZONE + 1
+#define KERNEL_SPACE_RAM_END    1 * GB
+#define KERNEL_SPACE_PAGES      (1 * GB) - (FORBIDDEN_ZONE / PAGE_SIZE)
+#define USER_SPACE_RAM_START    1 * GB + 1
+#define USER_SPACE_PAGES        (3 * GB) / PAGE_SIZE
+#define TOTAL_PAGES             (4 * GB) / PAGE_SIZE
 
 
-uint32_t calculate_offset(void){
-    return BIOS_OFFSET + KERNEL_OFFSET + BITMAP_OFFSET + PDE_START + PTE_START;
+#define KERNEL_ZONE_END_PAGE    (GB / PAGE_SIZE)    // Page 262.144 (1 GiB)
+#define USER_ZONE_END_PAGE      TOTAL_PAGES         // Page 1.048.576 (4 GiB)
+
+
+
+uint32_t calculate_ram_offset(void){
+    return (BIOS_OFFSET + KERNEL_OFFSET + BITMAP_OFFSET + PDE_PTE_OFFSET);
 }
 
 uint32_t *calculate_start_address_pde(void) {
-    return (uint32_t *)PAGE_ALIGN_UP(BIOS_OFFSET + KERNEL_OFFSET + BITMAP_OFFSET);
+    return (uint32_t *)(BIOS_OFFSET + KERNEL_OFFSET + BITMAP_OFFSET);
 }
 uint32_t *calculate_start_address_pte(void) {
     return (uint32_t *)((uintptr_t)calculate_start_address_pde() + 0x1000);
 }
 
 void print_offset(void){
-    printk("total_offset = %u\n", calculate_offset());
+    printk("total_offset = %u\n", calculate_ram_offset());
 }
 
 
 void init_page_table_directory(void){
     uint32_t *pde = calculate_start_address_pde();
     uint32_t *pte = calculate_start_address_pte();
-    printk("pte_start_address: %p\n", pte);
-    printk("pte_start_address: %u\n", pte);
-    print_uint32_binary(pte);
-
-    uint32_t ram_start = 0x0;
 
     bool user_space = false;
     
-    for(int i  = 0; i < 10; i++){
+    for(int i  = 0; i < 1024; i++){
 
         user_space = (i >= 256);
 
-        page_table_entry_t page_directory_entry = {
+        uint32_t *current_pt = &pte[i * 1024];
+
+        page_table_entry_t pde_entry = {
             .present                     =   1,                 
             .read_write                  =   1,
             .user_supervisor             =   user_space,
-            .page_level_write_through    =   0,
-            .page_level_cache_disable    =   0,
-            .accessed                    =   0,
-            .dirty_bit                   =   0,
-            .page_size                   =   0,
-            .global                      =   0,
-            .available                   =   0,
-            .physical_base_address       =   ((uint32_t)pte + i) >> 12
+            .physical_base_address       =   ((uint32_t)current_pt) >> 12
         };
 
-        pde[i] = page_directory_entry.raw;
-        printk("index %i ", i);
-        print_uint32_binary(pde[i]);
+        pde[i] = pde_entry.raw;
 
         for(int j = 0; j < 1024; j++){
-            page_table_entry_t page_directory_entry = {
+            uint32_t phys_addr = (i * 0x400000) + (j * 0x1000);
+
+            page_table_entry_t pte_entry = {
             .present                     =   1,                 
             .read_write                  =   1,
             .user_supervisor             =   user_space,
-            .page_level_write_through    =   0,
-            .page_level_cache_disable    =   0,
-            .accessed                    =   0,
-            .dirty_bit                   =   0,
-            .page_size                   =   0,
-            .global                      =   0,
-            .available                   =   0,
-            .physical_base_address       =   ((uintptr_t)pte + (i * 0x1000)) >> 12
+            .physical_base_address       =   phys_addr >> 12
             };
-            
+            current_pt[j] = pte_entry.raw;
         }
-        ram_start += PHYSICAL_MEMORY_CHUNK;
     }
 }
 
@@ -106,59 +103,43 @@ void print_kernel_range(void){
         printk("kernel_start: %p kernel_end: %p\n", &kernel_start, &kernel_end);
 }
 
-void init_bitmap(void){
-
-	uint32_t *start_bitmap = (uint32_t *)&kernel_end;
-
-	for(int i = 0; i < size_bitmap; i++){
-		start_bitmap[i]  = 0xff;
-		// print_binary(start_bitmap[i]);
-	}
+void init_forbidden_zone(uint8_t *bitmap) {
+    for (uint32_t i = 0; i < FORBIDDEN_ZONE_PAGES; i++) {
+        mark_frame_used(bitmap, i);
+    }
 }
 
-// void parse_mmap(multiboot_info_t *mboot_info)
-// {
-//     printk("Multiboot flags:    %x\n", mboot_info->flags);
-//     printk("Mmap address:       %x\n", mboot_info->mmap_addr);
-//     printk("Mmap length:        %u\n", mboot_info->mmap_length);
+void init_kernel_zone(uint8_t *bitmap) {
+    for (uint32_t i = FORBIDDEN_ZONE_PAGES; i < KERNEL_ZONE_END_PAGE; i++) {
+        mark_frame_free(bitmap, i);
+    }
+}
 
-//     if (!(mboot_info->flags & (1 << 6)))
-//     {
-//         printk("No memory map available!\n");
-//         return;
-//     }
+void init_user_zone(uint8_t *bitmap) {
+    for (uint32_t i = KERNEL_ZONE_END_PAGE; i < USER_ZONE_END_PAGE; i++) {
+        mark_frame_free(bitmap, i);
+    }
+}
 
-//     if (mboot_info->mmap_addr == 0 || mboot_info->mmap_length == 0)
-//     {
-//         printk("Invalid memory map address or length!\n");
-//         return;
-//     }
+void init_bitmap(void){     
+        uint8_t *bitmap = (uint8_t *)&kernel_end;  
+        init_forbidden_zone(bitmap);
+        init_kernel_zone(bitmap);
+        init_user_zone(bitmap);
+}
 
-//     uint32_t offset = 0;
+void mark_frame_used(uint8_t *bitmap, uint32_t frame) {
+    bitmap[frame / 8] |= (1 << (frame % 8));
+}
 
-//     while (offset < mboot_info->mmap_length)
-//     {
-//         mmap_entry_t *entry =
-//             (mmap_entry_t *)(uintptr_t)(mboot_info->mmap_addr + offset);
+void mark_frame_free(uint8_t *bitmap, uint32_t frame) {
+    bitmap[frame / 8] &= ~(1 << (frame % 8));
+}
 
-//         if (entry->size < 20)
-//         {
-//             printk("Invalid mmap entry size: %u\n", entry->size);
-//             return;
-//         }
+bool is_frame_used(uint8_t *bitmap, uint32_t frame) {
+    return ((bitmap[frame / 8] >> (frame % 8)) & 1) != 0;
+}
 
-//         if (entry->size + sizeof(entry->size) >
-//             mboot_info->mmap_length - offset)
-//         {
-//             printk("Mmap entry exceeds map length!\n");
-//             return;
-//         }
 
-//         printk("Entry size: %u\n", entry->size);
-//         printk("Address:    %llx\n", entry->addr);
-//         printk("Length:     %llx\n", entry->len);
-//         printk("Type:       %u\n", entry->type);
 
-//         offset += entry->size + sizeof(entry->size);
-//     }
-// }
+
